@@ -248,13 +248,16 @@
     green:{cls:'b-green', label:'On plan', h:'Execution-ready', p:'Nothing here reads as a red flag. Keep an eye on any "partly" answers — those are the watch items that turn into leaks if the pace picks up.'},
     watch:{cls:'b-watch', label:'One to watch', h:'Mostly on plan — one flag', p:'One signal came back red. It is not a crisis, but it is the first place the plan will slip if it is left unowned. Worth naming now, while it is cheap to fix.'},
     risk:{cls:'b-risk', label:'At risk', h:'This is where your plan leaks', p:'Two or three signals came back red. That is the pattern that predicts slippage in the first 100 days — usually concentrated in one V·A·A·T dimension. The reds below are where to look first.'},
+    // 'watch' is reached two ways: exactly one red, OR no reds with three or
+    // more 'partly' answers. The second case must not claim a red signal.
+    watchSoft:{cls:'b-watch', label:'One to watch', h:'Mostly on plan, several soft spots', p:'Nothing came back red, but several answers came back partly. Partly is where a plan starts to slip once the pace picks up. Worth deciding now which of them to firm up first, while it is cheap to fix.'},
     high:{cls:'b-high', label:'High execution risk', h:'Execution is exposed', p:'Four or more signals came back red. The value-creation plan is carrying real execution risk across more than one dimension. This is the read a sponsor most wants surfaced early — before it reaches the numbers.'}
   };
 
   function dimStatus(load){ if(load>=4) return ['Constraint','r']; if(load>=2) return ['Developing','a']; return ['Strength','g']; }
 
   function render(res, a){
-    var b=BANDS[res.band];
+    var b=(res.band==='watch' && res.reds===0) ? BANDS.watchSoft : BANDS[res.band];
     var html='';
     html+='<div class="band '+b.cls+'"><div class="bl">Your first-100-days read</div><h2>'+b.h+'</h2><p>'+b.p+'</p></div>';
     html+='<div class="tally">'
