@@ -383,7 +383,7 @@
 <header class="hero">
   <div class="hero-media" id="heroMedia">
     <video autoplay loop muted playsinline preload="auto" poster="img/hero-frame.jpg" id="heroVideo">
-      <source src="hero-video.mp4" type="video/mp4">
+      <source src="hero-video.mp4" type="video/mp4" onerror="document.getElementById('heroMedia').classList.add('video-failed')">
     </video>
     <div class="hero-fallback" data-img="heroPoster"></div>
   </div>
@@ -734,10 +734,10 @@ const FORM_ENDPOINT = "https://formspree.io/f/mlgqkkpn";
 
 /* ==========================================================================
    MEDIA SWAP CONFIG — edit URLs here only.
-   Any slot can take any Unsplash/Pexels image URL. Video sources are tried
-   in order; if all fail, the hero falls back to a Ken Burns image.
-   All URLs below need a visual verification pass — the city and people
-   compositions are best-guess stock selections.
+   Each slot points at a photo in img/. Keep photos as separate files: never
+   paste a base64 data: URL here (the page grew to 13 MB that way; the
+   pre-push weight check refuses it). The hero plays hero-video.mp4; if it
+   fails, the hero falls back to a Ken Burns image (heroPoster).
    ========================================================================== */
 const MEDIA = {
   /* Hero poster + Ken Burns fallback image (city dusk) */
@@ -789,8 +789,27 @@ const MEDIA = {
   video.addEventListener("error", fail, true);
   const lastSource = video.querySelector("source:last-child");
   if (lastSource) lastSource.addEventListener("error", fail);
-  /* If nothing is playing after 6s, fall back to the Ken Burns still */
-  setTimeout(function(){ if (video.readyState < 2) fail(); }, 6000);
+  /* This script runs at the bottom of the page, so the video may already have
+     failed before the listeners above existed. The <source> tag carries its
+     own onerror for that reason. Do not test networkState === 3 here: Chrome
+     reports 3 while it is still choosing a source, which looked like a failure
+     and fetched the 466 KB fallback photo on every visit. */
+  if (video.error) fail();
+  /* If nothing is playing after 6s AND the video is no longer downloading,
+     fall back to the Ken Burns still. While it is still downloading (slow
+     line, networkState 2), the poster frame shows and we keep waiting. */
+  setTimeout(function(){
+    if (video.readyState < 2 && video.networkState !== 2) fail();
+  }, 6000);
+  /* On a slow line the video can arrive just after the 6s timer gave up.
+     When it can play, bring it back. Listens for canplay, not playing: the
+     video is display:none while failed, so it never starts on its own. */
+  video.addEventListener("canplay", function(){
+    if (!media.classList.contains("video-failed") || video.error) return;
+    media.classList.remove("video-failed");
+    const p = video.play();
+    if (p && p.catch) p.catch(function(){});
+  });
 })();
 
 /* dark-only: theme toggle removed per owner decision 2026-07-23 */
